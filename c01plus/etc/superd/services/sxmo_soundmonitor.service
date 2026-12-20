@@ -1,0 +1,9 @@
+[Unit]
+Description=Sxmo: watch audio changes and update the status bar
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+ExecStart=/usr/bin/sxmo_soundmonitor.sh
+RestartSec=1s

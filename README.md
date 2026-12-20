@@ -1,3 +1,26 @@
+# Unofficial: Sxmo for the Nokia C01 Plus
+
+This is not the Sxmo project, and the Sxmo developers do not support it.
+Branch `c01-1.19` is `sxmo-utils` 1.19.0 with the fixes that the Nokia C01 Plus
+port needs in Sxmo itself, and in `c01plus/` that phone's hooks, settings and
+scripts (`c01plus/README.md`).
+
+The fixes on 1.19.0:
+
+- `sxmo_battery_monitor.sh` sends each battery's state to the status bar when
+  it starts, as the network monitor does for the network; before, the bar had
+  no battery after a session start until UPower's next change, minutes on a
+  full battery on the charger.
+
+They were written with an AI coding assistant. Sxmo accepts no contribution
+made with LLMs (<https://sxmo.org/contribute/>), so they are kept here and are
+not sent to Sxmo. Please do not report problems with this branch to Sxmo: open
+an issue in this repository instead.
+
+Sxmo's own README follows.
+
+---
+
 # sxmo-utils
 
 [![builds.sr.ht status](https://builds.sr.ht/~mil/sxmo-utils/commits.svg)](https://builds.sr.ht/~mil/sxmo-utils/commits?)
