@@ -8,8 +8,7 @@
 # menu has the rest, what belongs to the phone: the dialer, the texts, the contacts, the modem, the networks,
 # Bluetooth, the audio, the configuration and the power. The Config menu has no package upgrade nor configuration
 # migration (both are done from the PC), nor the switch that turns the touchscreen off (nothing but the touchscreen
-# could turn it on again), nor adaptive brightness (the light sensor reads 0 lux whatever the light, docs/SENSORS.md,
-# so it would hold the screen at Sxmo's lowest brightness), and ends with About phone (c01-about). Every other menu is the one of the hook Sxmo ships.
+# could turn it on again), and ends with About phone (c01-about). Every other menu is the one of the hook Sxmo ships.
 # The entries are Sxmo's, told by their commands, so that their icons, states and conditions (Bluetooth only when it
 # is not blocked) stay its own; an entry that a new Sxmo adds comes after ours.
 
@@ -129,8 +128,7 @@ Config)
 		arrange "" "sxmo_terminal.sh sxmo_upgrade.sh
 sxmo_terminal.sh sxmo_migrate.sh
 sxmo_wm.sh inputevent touchscreen off
-sxmo_wm.sh inputevent touchscreen on
-supertoggle_daemon sxmo_adaptivebrightness"
+sxmo_wm.sh inputevent touchscreen on"
 	;;
 *)
 	printf '%s\n' "$menu"
