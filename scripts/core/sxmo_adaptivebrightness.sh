@@ -72,7 +72,8 @@ while :; do
 			/net/hadess/SensorProxy org.freedesktop.DBus.Properties.Get \
 			string:net.hadess.SensorProxy string:LightLevel | cut -d ' ' -f 12)
 
-		lux_to_pct "$lux_value"
+		# LightLevel is a double, test(1) compares integers only
+		lux_to_pct "${lux_value%%.*}"
 		# Stop brightness jitter by sleeping
 		sleep "$timeout"
 	else
