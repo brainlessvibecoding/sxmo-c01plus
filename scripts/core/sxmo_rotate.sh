@@ -46,9 +46,12 @@ xorgisrotated() {
 }
 
 swayisrotated() {
-	rotation="$(
-		swayfocusedtransform | sed -e s/90/right/ -e s/270/left/ -e s/180/reverse/
-	)"
+	rotation="$(swayfocusedtransform)"
+	case "$rotation" in
+		90) rotation=right ;;
+		270) rotation=left ;;
+		180) rotation=reverse ;;
+	esac
 	if [ "$rotation" = "normal" ]; then
 		return 1;
 	fi
