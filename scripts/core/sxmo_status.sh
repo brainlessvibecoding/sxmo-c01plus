@@ -8,9 +8,7 @@
 # It can watch file events to stdout new content
 
 ROOT="$XDG_RUNTIME_DIR/sxmo_status/${SXMO_STATUS_NAME:-default}"
-mkdir -p "$ROOT"
-
-exec 3> "$XDG_RUNTIME_DIR/sxmo_status/sxmo_status.lock"
+[ -d "$ROOT" ] || mkdir -p "$ROOT"
 
 nl='
 '
@@ -84,16 +82,20 @@ _content() {
 	content="$content$_line"
 }
 
+# The lock file is opened for each lock and closed to release it, which is the shell's own: flock -u was one more
+# process for every change of the bar
 lock_ex() {
+	exec 3> "$XDG_RUNTIME_DIR/sxmo_status/sxmo_status.lock"
 	flock -x 3
 }
 
 lock_sh() {
+	exec 3> "$XDG_RUNTIME_DIR/sxmo_status/sxmo_status.lock"
 	flock -s 3
 }
 
 free() {
-	flock -u 3
+	exec 3>&-
 }
 
 usage() {
