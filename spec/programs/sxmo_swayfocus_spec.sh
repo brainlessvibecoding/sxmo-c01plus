@@ -70,4 +70,42 @@ Describe 'sxmo_swayfocus'
 		The status should be failure
 		The stdout should equal ""
 	End
+
+	outputs() {
+		./programs/sxmo_swayfocus "$1" -
+	}
+
+	Describe 'of the focused output'
+		Data
+			#|[{"name": "HDMI-A-1", "focused": false, "transform": "normal"},
+			#| {"name": "DSI-1", "current_mode": {"focused": true, "name": "nested"}, "focused": true, "transform": "90"}]
+		End
+
+		It 'prints its name'
+			When call outputs output
+			The status should be success
+			The stdout should equal "DSI-1"
+		End
+
+		It 'prints its transform'
+			When call outputs transform
+			The status should be success
+			The stdout should equal "90"
+		End
+	End
+
+	It 'prints null for a transform the output does not have'
+		Data
+			#|[{"name": "DSI-1", "focused": true}]
+		End
+		When call outputs transform
+		The status should be success
+		The stdout should equal "null"
+	End
+
+	It 'refuses what it does not know'
+		When run ./programs/sxmo_swayfocus focus
+		The status should equal 2
+		The stderr should equal "usage: sxmo_swayfocus [window | output | transform] [-]"
+	End
 End
