@@ -203,7 +203,8 @@ _swi3_focusedwindow() {
 _raw_focusedwindow() {
 	case "$SXMO_WM" in
 		dwm) _xorgfocusedwindow ;;
-		sway|i3) _swi3_focusedwindow ;;
+		sway) sxmo_swayfocus ;;
+		i3) _swi3_focusedwindow ;;
 		river) lswt --force-protocol zwlr-foreign-toplevel-management-unstable-v1 -j | jq -r '
 			.toplevels |
 				map(select(.activated))[0] |

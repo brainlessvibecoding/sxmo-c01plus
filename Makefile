@@ -34,7 +34,8 @@ PROGRAMS = \
 	programs/sxmo_aligned_sleep \
 	programs/sxmo_sleep \
 	programs/sxmo_vibrate \
-	programs/sxmo_status_led
+	programs/sxmo_status_led \
+	programs/sxmo_swayfocus
 
 DOCS = \
 	docs/sxmo.7 \
