@@ -78,6 +78,12 @@ call_entries() {
 }
 
 getprogchoices() {
+	# ModemManager's list of calls takes some 30 ms: it is asked for while the
+	# context menu is made
+	calls="$XDG_RUNTIME_DIR/sxmo_appmenu.$$.calls"
+	call_entries > "$calls" &
+	callspid=$!
+
 	RES="$(sxmo_hook_contextmenu.sh "$WMCLASS" "$WMNAME")"
 	if [ -n "$RES" ]; then
 		# the first line is the title, the others the entries
@@ -102,8 +108,16 @@ getprogchoices() {
 		fi
 	fi
 
+	wait "$callspid"
+	CALLS=
+	while IFS= read -r line; do
+		CALLS="$CALLS
+$line"
+	done < "$calls"
+	rm -f "$calls"
+
 	CHOICES="
-		$(call_entries)
+		$CALLS
 		$CHOICES
 	"
 
