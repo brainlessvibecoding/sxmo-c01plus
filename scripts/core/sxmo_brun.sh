@@ -19,6 +19,9 @@ if [ -z "$SXMO_MENU" ]; then
 fi
 
 
+# bemenu-run and wofi take this pid (sxmo_dmenu.sh, "isopen")
+printf "%s\n" "$$" > "$XDG_RUNTIME_DIR/sxmo.menu"
+
 case "$SXMO_MENU" in
 	dmenu)
 		exec dmenu_path | sxmo_dmenu.sh "$@" | ${SHELL:-"/bin/sh"}

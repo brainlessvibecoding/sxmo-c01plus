@@ -23,6 +23,25 @@
 unalias bemenu
 unalias dmenu
 
+# The process that shows the menu keeps its pid in sxmo.menu, and empties the
+# file when the menu ends: a look at that pid is cheaper than pgrep's scan of
+# every process, which stays for a missing file and a pid that shows no menu
+# any more
+MENUPID="$XDG_RUNTIME_DIR/sxmo.menu"
+
+menu_isopen() {
+	[ -e "$MENUPID" ] || { pgrep "$SXMO_MENU" > /dev/null; return; }
+	pid=
+	comm=
+	{ read -r pid < "$MENUPID"; } 2> /dev/null
+	[ -n "$pid" ] || return 1
+	{ read -r comm < "/proc/$pid/comm"; } 2> /dev/null
+	case "$comm" in
+		sxmo_dmenu.sh|"$SXMO_MENU"*) return 0 ;;
+	esac
+	pgrep "$SXMO_MENU" > /dev/null
+}
+
 if [ -z "$SXMO_MENU" ]; then
 	case "$SXMO_WM" in
 		sway|river)
@@ -41,7 +60,8 @@ case "$1" in
 		shift
 		;;
 	"isopen")
-		exec pgrep "$SXMO_MENU" >/dev/null
+		menu_isopen
+		exit
 		;;
 	"close")
 		if pgrep "$SXMO_MENU" >/dev/null; then
@@ -54,6 +74,9 @@ esac
 
 # Return from menu mode on select wms
 cleanmode() {
+	pid=
+	{ read -r pid < "$MENUPID"; } 2> /dev/null
+	[ "$pid" = "$$" ] && : > "$MENUPID"
 	case "$SXMO_WM" in
 		sway)
 			swaymsg mode default -q
@@ -99,6 +122,8 @@ wofi_wrapper() {
 		wofi -k /dev/null $(sxmo_rotate.sh isrotated > /dev/null && echo -W "${SXMO_WOFI_LANDSCAPE_WIDTH:-640}" -H "${SXMO_WOFI_LANDSCAPE_HEIGHT:-200}" -l top) "$@"
 	fi
 }
+
+printf "%s\n" "$$" > "$MENUPID"
 
 if [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; then
 	case "$SXMO_MENU" in
