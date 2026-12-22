@@ -2,9 +2,12 @@
 // Copyright 2026 Sxmo Contributors
 
 /*
- * sxmo_swayfocus: the focused window's app id (its X11 class for an
- * Xwayland window) and its title, in lower case, one a line, as
- * sxmo_wm.sh's focusedwindow printed them with swaymsg and jq:
+ * sxmo_swayfocus [window | output | transform] [-]: what has sway's
+ * focus, as Sxmo's scripts asked swaymsg and jq for it.
+ *
+ * window (the default): the focused window's app id (its X11 class for
+ * an Xwayland window) and its title, in lower case, one a line, as
+ * sxmo_wm.sh's focusedwindow printed them from the tree:
  *
  *	recurse(.nodes[]) | select(.focused == true) |
  *	(.app_id // .window_properties.class), .name
@@ -16,7 +19,15 @@
  * nothing, and 0, when no node under .nodes has the focus (a floating
  * window), where jq found nothing.
  *
- * The tree comes from sway over $SWAYSOCK, or from stdin with "-".
+ * output, transform: the focused output's name or its transform, as
+ * sxmo_rotate.sh printed them from the outputs:
+ *
+ *	.[] | select(.focused == true) | .name
+ *
+ * ("null" for a missing or null value, as jq -r writes it).
+ *
+ * The tree or the outputs come from sway over $SWAYSOCK, or from stdin
+ * with "-".
  */
 
 #include <stdbool.h>
@@ -28,6 +39,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#define IPC_GET_OUTPUTS 3
 #define IPC_GET_TREE 4
 
 static const char *p;
@@ -267,25 +279,43 @@ static void put_field(char *out, size_t *n, const struct str *s)
 	out[(*n)++] = '\n';
 }
 
-static void add_result(unsigned index, const struct str *id, const struct str *name)
+/* a new result, its text room for size bytes (none for an error) */
+static struct result *add_result(unsigned index, size_t size)
 {
 	struct result *more = realloc(results, (nresults + 1) * sizeof(*results));
 	if (!more) {
 		bad = true;
-		return;
+		return NULL;
 	}
 	results = more;
 	struct result *r = &results[nresults++];
-	*r = (struct result){.index = index, .error = !id};
-	if (!id)
-		return;
-	r->text = malloc(2 * (id->len + name->len) + 2);
-	if (!r->text) {
+	*r = (struct result){.index = index, .error = !size};
+	if (size && !(r->text = malloc(size))) {
 		bad = true;
-		return;
+		return NULL;
 	}
+	return r;
+}
+
+static void add_window(unsigned index, const struct str *id, const struct str *name)
+{
+	struct result *r = add_result(index, 2 * (id->len + name->len) + 2);
+	if (!r)
+		return;
 	put_field(r->text, &r->len, id);
 	put_field(r->text, &r->len, name);
+}
+
+static void add_line(unsigned index, const struct str *value)
+{
+	const char *s = value->set ? value->s : "null";
+	size_t len = value->set ? value->len : 4;
+	struct result *r = add_result(index, len + 1);
+	if (!r)
+		return;
+	memcpy(r->text, s, len);
+	r->text[len] = '\n';
+	r->len = len + 1;
 }
 
 static int by_index(const void *a, const void *b)
@@ -313,6 +343,66 @@ static void parse_nodes(void)
 		skip_ws();
 		if (p < end && *p == '{')
 			parse_node();
+		else
+			skip_value();
+		skip_ws();
+		if (p < end && *p == ',') {
+			p++;
+			continue;
+		}
+		expect(']');
+		return;
+	}
+}
+
+/* an output: its name or its transform, if it has the focus */
+static void parse_output(const char *field)
+{
+	struct str key = {0}, value = {0};
+	bool focused = false;
+
+	expect('{');
+	skip_ws();
+	if (p < end && *p == '}') {
+		p++;
+		return;
+	}
+	while (!bad) {
+		parse_string(&key);
+		expect(':');
+		if (key_is(&key, "focused"))
+			focused = parse_bool();
+		else if (key_is(&key, field))
+			parse_string_or_null(&value);
+		else
+			skip_value();
+		skip_ws();
+		if (p < end && *p == ',') {
+			p++;
+			continue;
+		}
+		expect('}');
+		break;
+	}
+	if (focused && !bad)
+		add_line(nresults, &value);
+	str_free(&key);
+	str_free(&value);
+}
+
+static void parse_outputs(const char *field)
+{
+	if (!expect('['))
+		return;
+	skip_ws();
+	if (p < end && *p == ']') {
+		p++;
+		return;
+	}
+	while (!bad) {
+		skip_ws();
+		if (p < end && *p == '{')
+			parse_output(field);
 		else
 			skip_value();
 		skip_ws();
@@ -397,9 +487,9 @@ static void parse_node(void)
 	if (focused && !bad) {
 		const struct str *id = app_id.set ? &app_id : &class;
 		if (id->set && name.set)
-			add_result(index, id, &name);
+			add_window(index, id, &name);
 		else
-			add_result(index, NULL, NULL); /* where jq stops with an error */
+			add_result(index, 0); /* where jq stops with an error */
 	}
 	str_free(&key);
 	str_free(&app_id);
@@ -433,7 +523,7 @@ static bool write_all(int fd, const void *buf, size_t len)
 	return true;
 }
 
-static char *tree_from_sway(size_t *len)
+static char *from_sway(uint32_t type, size_t *len)
 {
 	const char *path = getenv("SWAYSOCK");
 	struct sockaddr_un addr = {.sun_family = AF_UNIX};
@@ -450,7 +540,7 @@ static char *tree_from_sway(size_t *len)
 		return NULL;
 	}
 	char head[14];
-	uint32_t size = 0, type = IPC_GET_TREE;
+	uint32_t size = 0;
 	memcpy(head, "i3-ipc", 6);
 	memcpy(head + 6, &size, 4);
 	memcpy(head + 10, &type, 4);
@@ -466,12 +556,12 @@ static char *tree_from_sway(size_t *len)
 	}
 	close(fd);
 	if (!tree)
-		fputs("sxmo_swayfocus: no tree from sway\n", stderr);
+		fputs("sxmo_swayfocus: no answer from sway\n", stderr);
 	*len = size;
 	return tree;
 }
 
-static char *tree_from_stdin(size_t *len)
+static char *from_stdin(size_t *len)
 {
 	size_t cap = 1 << 16, n = 0;
 	char *buf = malloc(cap);
@@ -489,20 +579,43 @@ static char *tree_from_stdin(size_t *len)
 	return buf;
 }
 
+static void usage(void)
+{
+	fputs("usage: sxmo_swayfocus [window | output | transform] [-]\n", stderr);
+}
+
 int main(int argc, char **argv)
 {
+	const char *field = NULL; /* of an output; NULL for the window */
+	bool in = false;
+	for (int i = 1; i < argc; i++) {
+		if (!strcmp(argv[i], "-")) {
+			in = true;
+		} else if (!strcmp(argv[i], "window")) {
+			field = NULL;
+		} else if (!strcmp(argv[i], "output")) {
+			field = "name";
+		} else if (!strcmp(argv[i], "transform")) {
+			field = "transform";
+		} else {
+			usage();
+			return 2;
+		}
+	}
 	size_t len = 0;
-	char *tree = argc > 1 && !strcmp(argv[1], "-") ? tree_from_stdin(&len) : tree_from_sway(&len);
-	if (!tree)
+	char *answer = in ? from_stdin(&len) : from_sway(field ? IPC_GET_OUTPUTS : IPC_GET_TREE, &len);
+	if (!answer)
 		return 1;
-	p = tree;
-	end = tree + len;
+	p = answer;
+	end = answer + len;
 	skip_ws();
-	if (p < end && *p == '{')
+	if (field)
+		parse_outputs(field);
+	else if (p < end && *p == '{')
 		parse_node();
 	else
 		bad = true;
-	free(tree);
+	free(answer);
 	if (bad)
 		return 1;
 	if (nresults > 1)

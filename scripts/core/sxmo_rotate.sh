@@ -12,11 +12,11 @@ applyptrmatrix() {
 }
 
 swayfocusedtransform() {
-	swaymsg -t get_outputs | jq -r '.[] | select(.focused == true) | .transform'
+	sxmo_swayfocus transform
 }
 
 swayfocusedname() {
-	swaymsg -t get_outputs | jq -r '.[] | select(.focused == true) | .name'
+	sxmo_swayfocus output
 }
 
 riverfocusedname() {
