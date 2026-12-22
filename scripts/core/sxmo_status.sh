@@ -25,6 +25,15 @@ _number() {
 	esac
 }
 
+# The id of a component's file name ("<priority>-<id>"): what follows the number, in $fid. Matched whole: as a
+# suffix, "state" also matched "10-modem-state", so each update of the state's icon removed the modem's.
+_fid() {
+	case "$1" in
+		-*) fid="${1#-}"; fid="${fid#*-}" ;;
+		*) fid="${1#*-}" ;;
+	esac
+}
+
 # The components' file names in the bar's order, one a line, in $sorted: by their number, and names with the same
 # number in the order of the directory's glob, which is the order sort -n falls back to. Only the shell's own commands:
 # the bar is drawn again at each change, and find, basename and sort were a process each per draw.
@@ -149,9 +158,11 @@ add() {
 	IFS="$nl"
 	set -f
 	for _s in $sorted; do
-		case "$_s" in
-			*-"$id") _old="$_s"; break ;;
-		esac
+		_fid "$_s"
+		if [ "$fid" = "$id" ]; then
+			_old="$_s"
+			break
+		fi
 	done
 	set +f
 	IFS="$_ifs"
@@ -186,9 +197,11 @@ del() {
 	IFS="$nl"
 	set -f
 	for _s in $sorted; do
-		case "$_s" in
-			*-"$id") rm -f "$ROOT/$_s"; break ;;
-		esac
+		_fid "$_s"
+		if [ "$fid" = "$id" ]; then
+			rm -f "$ROOT/$_s"
+			break
+		fi
 	done
 	set +f
 	IFS="$_ifs"
