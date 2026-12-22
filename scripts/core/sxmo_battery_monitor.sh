@@ -29,11 +29,11 @@ gdbus monitor --system --dest org.freedesktop.UPower | while read -r line; do
 			continue
 			;;
 		*"org.freedesktop.DBus.Properties.PropertiesChanged"*)
-			object="$(cut -d ':' -f 1 <<-EOF
-				$line
-			EOF
-			)"
-			set -- sxmo_hook_battery.sh PropertiesChanged "$object"
+			object="${line%%:*}"
+			# the signal's line goes along: it names the properties that changed, so
+			# that a hook can tell UPower's poll of the energy and the voltage from a
+			# change of the state or the percentage
+			set -- sxmo_hook_battery.sh PropertiesChanged "$object" "$line"
 
 			sxmo_debug "$*"
 			"$@"
