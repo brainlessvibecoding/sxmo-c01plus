@@ -807,17 +807,30 @@ case "$WMCLASS" in
 			$icon_msg Texts                                              ^ 0 ^ sxmo_modemtext.sh
 			$icon_usr Contacts                                           ^ 0 ^ sxmo_contactmenu.sh
 			$(
-				rfkill list bluetooth | grep -q "Soft blocked: no" &&
-				printf %b "$icon_bth Bluetooth ^ 1 ^ sxmo_bluetoothmenu.sh"
+				for rfkill in /sys/class/rfkill/rfkill*; do
+					[ -r "$rfkill/soft" ] || continue
+					read -r type < "$rfkill/type"
+					read -r soft < "$rfkill/soft"
+					if [ "$type" = bluetooth ] && [ "$soft" = 0 ]; then
+						printf %b "$icon_bth Bluetooth ^ 1 ^ sxmo_bluetoothmenu.sh"
+						break
+					fi
+				done
 			)
 			$(command -v megapixels >/dev/null && echo "$icon_cam Camera ^ 0 ^ GDK_SCALE=2 megapixels")
 			$(
-				if brightness="$(brightnessctl -l -m | grep -e "white:torch" -e "white:flash" | cut -d ',' -f 3)"; then
-					printf "%s Flashlight " "$icon_fll"
-					[ "$brightness" -gt 0 ] &&
-						printf %b "$icon_ton" ||  printf %b "$icon_tof";
-					printf %b "^ 1 ^ sxmo_flashtoggle.sh"
-				fi
+				# the led sxmo_flashtoggle.sh switches
+				brightness=0
+				for led in /sys/class/leds/white:flash /sys/class/leds/white:torch; do
+					if [ -r "$led/brightness" ]; then
+						read -r brightness < "$led/brightness"
+						break
+					fi
+				done
+				printf "%s Flashlight " "$icon_fll"
+				[ "$brightness" -gt 0 ] &&
+					printf %b "$icon_ton" ||  printf %b "$icon_tof";
+				printf %b "^ 1 ^ sxmo_flashtoggle.sh"
 			)
 			$icon_net Networks                                           ^ 0 ^ sxmo_networks.sh
 			$icon_mus Audio                                              ^ 0 ^ sxmo_audio.sh
