@@ -72,9 +72,9 @@ trap 'cleanmode' TERM INT EXIT
 
 case "$SXMO_WM" in
 	sway)
-		if sxmo_state.sh get | grep -q unlock; then
-			swaymsg mode menu -q # disable default button inputs
-		fi
+		case "$(sxmo_state.sh get)" in
+			*unlock*) swaymsg mode menu -q ;; # disable default button inputs
+		esac
 		;;
 	river)
 		if sxmo_state.sh get | grep -q unlock; then

@@ -152,7 +152,9 @@ lock_shared() {
 }
 
 read_state() {
-	state="$(cat "$SXMO_STATE")"
+	# read, not cat: the file has no newline at its end, and read sets the variable all the same
+	state=
+	read -r state < "$SXMO_STATE"
 }
 
 action="$1"
@@ -169,9 +171,11 @@ case "$action" in
 		;;
 	is_locked)
 		pidof peanutbutter swaylock waylock i3lock smlock > /dev/null && exit 0
-		if sxmo_state.sh get | grep -q unlock; then
-			exit 1
-		fi
+		lock_shared
+		read_state
+		case "$state" in
+			*unlock*) exit 1 ;;
+		esac
 		;;
 	set)
 		lock_exclusive

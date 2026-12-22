@@ -80,8 +80,15 @@ call_entries() {
 getprogchoices() {
 	RES="$(sxmo_hook_contextmenu.sh "$WMCLASS" "$WMNAME")"
 	if [ -n "$RES" ]; then
-		WINNAME="$(printf %s "$RES" | head -n1)"
-		CHOICES="$(printf %s "$RES" | tail -n+2)"
+		# the first line is the title, the others the entries
+		WINNAME="${RES%%"
+"*}"
+		case "$RES" in
+			*"
+"*) CHOICES="${RES#*"
+"}" ;;
+			*) CHOICES= ;;
+		esac
 	fi
 
 	# For the Sys menu decorate at top with notifications if >1 notification
@@ -101,10 +108,13 @@ getprogchoices() {
 	"
 
 	# Decorate menu at bottom w/ system menu entry if not system menu
-	echo "$WINNAME" | grep -qv Sys && CHOICES="
-		$CHOICES
-		$icon_mnu System Menu   ^ 0 ^ sxmo_appmenu.sh sys
-	"
+	case "$WINNAME" in
+		*Sys*) ;;
+		*) CHOICES="
+			$CHOICES
+			$icon_mnu System Menu   ^ 0 ^ sxmo_appmenu.sh sys
+		" ;;
+	esac
 
 	# Decorate menu at bottom w/ close menu entry
 	CHOICES="
@@ -112,7 +122,8 @@ getprogchoices() {
 		$icon_cls Close Menu    ^ 0 ^ quit
 	"
 
-	CHOICES="$(printf "%s\n" "$CHOICES" | xargs -0 echo | sed '/^[[:space:]]*$/d' | awk '{$1=$1};1')"
+	# without the empty lines, each line's blanks squeezed (one awk for xargs, sed and awk)
+	CHOICES="$(printf "%s\n" "$CHOICES" | awk 'NF { $1 = $1; print }')"
 }
 
 quit() {
