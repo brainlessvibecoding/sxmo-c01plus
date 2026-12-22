@@ -170,7 +170,22 @@ case "$action" in
 		printf %s "$state"
 		;;
 	is_locked)
-		pidof peanutbutter swaylock waylock i3lock smlock > /dev/null && exit 0
+		# A screen lock that keeps its pid in sxmo.locker while it runs, and
+		# empties the file when it ends, spares the scan of every process that
+		# pidof is (the input hook asks at each gesture and key); a pid that is
+		# no screen lock's any more falls back to the scan
+		locker=
+		comm=
+		if [ -e "$XDG_RUNTIME_DIR/sxmo.locker" ]; then
+			{ read -r locker < "$XDG_RUNTIME_DIR/sxmo.locker"; } 2> /dev/null
+			[ -n "$locker" ] && { read -r comm < "/proc/$locker/comm"; } 2> /dev/null
+		fi
+		case "$comm" in
+			peanutbutter|swaylock|waylock|i3lock|smlock) exit 0 ;;
+		esac
+		if [ ! -e "$XDG_RUNTIME_DIR/sxmo.locker" ] || [ -n "$locker" ]; then
+			pidof peanutbutter swaylock waylock i3lock smlock > /dev/null && exit 0
+		fi
 		lock_shared
 		read_state
 		case "$state" in
