@@ -122,7 +122,31 @@ hangup() {
 }
 
 # We shallow muted/blocked and terminated calls
+# Succeeds when ModemManager answers that none of its modems has a call:
+# two D-Bus calls, some 10 ms, where mmcli takes 30.
+no_calls() {
+	modems="$(dbus-send --system --print-reply --dest=org.freedesktop.ModemManager1 \
+		/org/freedesktop/ModemManager1/Modem org.freedesktop.DBus.Introspectable.Introspect)" || return 1
+	while read -r line; do
+		case "$line" in
+			'<node name="'*'"/>')
+				modem="${line#'<node name="'}"
+				calls="$(dbus-send --system --print-reply --dest=org.freedesktop.ModemManager1 \
+					"/org/freedesktop/ModemManager1/Modem/${modem%%'"'*}" \
+					org.freedesktop.DBus.Properties.Get \
+					string:org.freedesktop.ModemManager1.Modem.Voice string:Calls)" || return 1
+				case "$calls" in
+					*"object path"*) return 1 ;;
+				esac
+				;;
+		esac
+	done <<EOF
+$modems
+EOF
+}
+
 list_active_calls() {
+	no_calls && return
 	mmcli -m any --voice-list-calls | \
 		awk '$1=$1' | \
 		grep -v terminated | \
