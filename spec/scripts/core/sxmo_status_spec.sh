@@ -123,6 +123,20 @@ Describe 'sxmo_status.sh'
 		The output should equal 'minus TEN nine zed'
 	End
 
+	It 'keeps a component whose name ends in the name of another'
+		add modem-state 20 'modem'
+		add state 21 'state'
+		add state 21 'state2'
+		When call show
+		The output should equal 'minus TEN nine zed modem state2'
+	End
+
+	It 'removes the component of that name, not one whose name ends in it'
+		del state
+		When call show
+		The output should equal 'minus TEN nine zed modem'
+	End
+
 	It 'reset the bar again'
 		When call reset
 		The status should be success
