@@ -70,4 +70,66 @@ Describe 'sxmo_status.sh'
 		When call show
 		The output should equal ''
 	End
+	It 'orders the components by their number'
+		add a 10 'ten'
+		add b 9 'nine'
+		add c -1 'minus'
+		When call show
+		The output should equal 'minus nine ten'
+	End
+
+	It 'moves a component to its new number'
+		add b 11 'nine'
+		When call show
+		The output should equal 'minus ten nine'
+	End
+
+	It 'keeps one file for a component whose number changed'
+		When call _sorted_components_name
+		The output should equal "$(printf '%s\n' -1-c 10-a 11-b)"
+	End
+
+	It 'does not write a component again with the same content'
+		ten="$XDG_RUNTIME_DIR/sxmo_status/test/10-a"
+		touch -d '2000-01-01 00:00:00' "$ten"
+		add a 10 'ten'
+		When call stat -c %Y "$ten"
+		The output should equal "$(date -d '2000-01-01 00:00:00' +%s)"
+	End
+
+	It 'writes a component again with another content'
+		add a 10 'TEN'
+		When call show
+		The output should equal 'minus TEN nine'
+	End
+
+	It 'shows the line breaks of a component as spaces'
+		add d 12 "$(printf 'two\nlines')"
+		When call show
+		The output should equal 'minus TEN nine two lines'
+	End
+
+	It 'removes a component given an empty content'
+		add d 12 ''
+		When call show
+		The output should equal 'minus TEN nine'
+	End
+
+	It 'removes only the component of that name'
+		add x.y 13 'dots'
+		add xzy 14 'zed'
+		del x.y
+		When call show
+		The output should equal 'minus TEN nine zed'
+	End
+
+	It 'reset the bar again'
+		When call reset
+		The status should be success
+	End
+
+	It 'show a blank line again'
+		When call show
+		The output should equal ''
+	End
 End

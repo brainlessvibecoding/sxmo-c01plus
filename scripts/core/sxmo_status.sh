@@ -12,8 +12,76 @@ mkdir -p "$ROOT"
 
 exec 3> "$XDG_RUNTIME_DIR/sxmo_status/sxmo_status.lock"
 
+nl='
+'
+
+# The number a component's file name starts with ("<priority>-<id>"), as sort -n reads it: an optional minus and
+# digits; anything else is 0. In $num.
+_number() {
+	case "$1" in
+		-*) num="${1#-}"; num="-${num%%-*}" ;;
+		*) num="${1%%-*}" ;;
+	esac
+	case "${num#-}" in
+		""|*[!0-9]*) num=0 ;;
+	esac
+}
+
+# The components' file names in the bar's order, one a line, in $sorted: by their number, and names with the same
+# number in the order of the directory's glob, which is the order sort -n falls back to. Only the shell's own commands:
+# the bar is drawn again at each change, and find, basename and sort were a process each per draw.
+_components() {
+	sorted=
+	for _f in "$ROOT"/*; do
+		[ -e "$_f" ] || continue
+		_name="${_f##*/}"
+		_number "$_name"
+		_key="$num"
+		_new=
+		_placed=
+		_ifs="$IFS"
+		IFS="$nl"
+		set -f
+		for _s in $sorted; do
+			if [ -z "$_placed" ]; then
+				_number "$_s"
+				if [ "$num" -gt "$_key" ]; then
+					_new="$_new$_name$nl"
+					_placed=1
+				fi
+			fi
+			_new="$_new$_s$nl"
+		done
+		set +f
+		IFS="$_ifs"
+		[ -n "$_placed" ] || _new="$_new$_name$nl"
+		sorted="$_new"
+	done
+}
+
 _sorted_components_name() {
-	find "$ROOT" -mindepth 1 -exec 'basename' '{}' ';' | sort -n
+	_components
+	printf "%s" "$sorted"
+}
+
+# A component's content with its line breaks as spaces (as tr '\n' ' ' gave it), in $part
+_part() {
+	part=
+	_line=
+	while IFS= read -r _line; do
+		part="$part$_line "
+	done < "$1"
+	part="$part$_line"
+}
+
+# A component's content as it is, in $content
+_content() {
+	content=
+	_line=
+	while IFS= read -r _line; do
+		content="$content$_line$nl"
+	done < "$1"
+	content="$content$_line"
 }
 
 lock_ex() {
@@ -72,12 +140,30 @@ add() {
 		exit 1
 	fi
 
-	del "$id"
+	# the component's file as it is now, if any, at any priority
+	_components
+	_old=
+	_ifs="$IFS"
+	IFS="$nl"
+	set -f
+	for _s in $sorted; do
+		case "$_s" in
+			*-"$id") _old="$_s"; break ;;
+		esac
+	done
+	set +f
+	IFS="$_ifs"
 
-	id="$priority-$id"
-
-	if [ -n "$value" ]; then
-		printf "%s" "$value" > "$ROOT"/"$id"
+	_file="$priority-$id"
+	if [ -z "$value" ]; then
+		[ -z "$_old" ] || rm -f "$ROOT/$_old"
+	elif [ "$_old" = "$_file" ]; then
+		# rewritten only if it changes: a write is an event, and each event draws the bar again
+		_content "$ROOT/$_file"
+		[ "$content" = "$value" ] || printf "%s" "$value" > "$ROOT/$_file"
+	else
+		printf "%s" "$value" > "$ROOT/$_file"
+		[ -z "$_old" ] || rm -f "$ROOT/$_old"
 	fi
 
 	free
@@ -93,26 +179,51 @@ del() {
 		exit 1
 	fi
 
-	_sorted_components_name | grep -m1 "\-$id$" | xargs -rI{} rm -f "$ROOT"/"{}"
+	_components
+	_ifs="$IFS"
+	IFS="$nl"
+	set -f
+	for _s in $sorted; do
+		case "$_s" in
+			*-"$id") rm -f "$ROOT/$_s"; break ;;
+		esac
+	done
+	set +f
+	IFS="$_ifs"
 	free
 }
 
+# Without the lock: the watcher draws again after every write and removal, so a draw that met a change half done is
+# followed by one that does not, and the lock was two processes (flock) a draw
 show() {
-	lock_sh
-	_sorted_components_name | while read -r id; do
-		tr '\n' ' ' < "$ROOT/$id"
-		printf " "
-	done | head -c -1 | tr '\n' '\0' | xargs -0 -n1 printf "%s\n"
-	free
+	_components
+	_bar=
+	_ifs="$IFS"
+	IFS="$nl"
+	set -f
+	for _s in $sorted; do
+		[ -e "$ROOT/$_s" ] || continue
+		_part "$ROOT/$_s"
+		_bar="$_bar$part "
+	done
+	set +f
+	IFS="$_ifs"
+	printf "%s\n" "${_bar% }"
 }
 
 debug() {
 	lock_sh
-	_sorted_components_name | while read -r id; do
-		printf "%s\n>" "$id"
-		tr '\n' ' ' < "$ROOT/$id"
-		printf "<\n"
+	_components
+	_ifs="$IFS"
+	IFS="$nl"
+	set -f
+	for _s in $sorted; do
+		[ -e "$ROOT/$_s" ] || continue
+		_part "$ROOT/$_s"
+		printf "%s\n>%s<\n" "$_s" "$part"
 	done
+	set +f
+	IFS="$_ifs"
 	free
 }
 
@@ -139,7 +250,8 @@ watch() {
 
 reset() {
 	lock_ex
-	find "$ROOT" -mindepth 1 -delete
+	set -- "$ROOT"/*
+	[ -e "$1" ] && rm -rf "$@"
 	free
 }
 
