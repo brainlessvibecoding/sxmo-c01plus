@@ -17,7 +17,7 @@
 # right and "variable" icons (that come and go) on the left.
 
 set_time() {
-	if pidof peanutbutter > /dev/null; then
+	if command -v peanutbutter > /dev/null && pidof peanutbutter > /dev/null; then
 		#peanutbutter already features a clock, no need for one in the icon bar
 		sxmobar -d time
 	else
@@ -69,10 +69,22 @@ set_modem() {
 	fgcolor=default
 	style=normal
 
+	MODEMSTATE=
+	USEDTECHS=
+	MODEMSIGNAL=
 	if [ -z "$MMCLI" ]; then
 		MODEMSTATE="nomodem"
 	else
-		MODEMSTATE="$(printf %s "$MMCLI" | jq -r .modem.generic.state)"
+		# the state, the access technologies and the signal quality, a line each, from one jq
+		MMINFO="$(printf %s "$MMCLI" | jq -r '.modem.generic | .state,
+			(."access-technologies" | join(" ")), ."signal-quality".value')"
+		{
+			read -r MODEMSTATE
+			read -r USEDTECHS
+			read -r MODEMSIGNAL
+		} <<-EOF
+		$MMINFO
+		EOF
 	fi
 
 	case "$MODEMSTATE" in
@@ -123,6 +135,10 @@ set_modem() {
 		connected)
 			MODEMSTATECMP="$icon_modem_connected"
 			;;
+		failed) # e.g. no SIM (state-failed-reason sim-missing): the icon says it, not a warning every minute
+			fgcolor=red
+			MODEMSTATECMP="$icon_modem_failed" # cell with !
+			;;
 		*)
 			# FAILED, UNKNOWN
 			# see https://www.freedesktop.org/software/ModemManager/doc/latest/ModemManager/ModemManager-Flags-and-Enumerations.html#MMModemState
@@ -141,14 +157,21 @@ set_modem() {
 		return
 	fi
 
+	# neither the technology nor the signal is shown for a failed or unknown modem
+	if [ "$MODEMSTATE" = failed ] || [ "$MODEMSTATE" = unknown ]; then
+		return
+	fi
+
 	MODEMTECHCMP="$icon_modem_notech"
 	bgcolor=default
 	fgcolor=default
 	style=normal
 
 	# see https://www.freedesktop.org/software/ModemManager/api/latest/ModemManager-Flags-and-Enumerations.html#MMModemAccessTechnology
-	USEDTECHS="$(printf %s "$MMCLI" | jq -r '.modem.generic."access-technologies"[]')"
 		case "$USEDTECHS" in
+			"") # none yet, as while searching: red, without the warning below
+				fgcolor=red
+				;;
 			*5gnr*)
 				MODEMTECHCMP="$icon_modem_fiveg"
 				;;
@@ -182,10 +205,8 @@ set_modem() {
 				;;
 		esac
 
-	if [ "$MODEMSTATE" != failed ] && [ "$MODEMSTATE" != unknown ]; then
-		sxmobar -a -f "$fgcolor" -b "$bgcolor" -t "$style" \
+	sxmobar -a -f "$fgcolor" -b "$bgcolor" -t "$style" \
 		modem-tech 11 "$MODEMTECHCMP"
-	fi
 
 	MODEMSIGNALCMP="$icon_modem_signal_0"
 	bgcolor=default
@@ -194,7 +215,6 @@ set_modem() {
 
 	case "$MODEMSTATE" in
 		registered|connected|connecting|disconnecting)
-			MODEMSIGNAL="$(printf %s "$MMCLI" | jq -r '.modem.generic."signal-quality".value')"
 			if [ "$MODEMSIGNAL" -lt 33 ]; then
 				MODEMSIGNALCMP="$icon_modem_signal_1"
 			elif [ "$MODEMSIGNAL" -lt 66 ]; then
@@ -205,10 +225,8 @@ set_modem() {
 		;;
 	esac
 
-	if [ "$MODEMSTATE" != failed ] && [ "$MODEMSTATE" != unknown ]; then
-		sxmobar -a -f "$fgcolor" -b "$bgcolor" -t "$style" \
+	sxmobar -a -f "$fgcolor" -b "$bgcolor" -t "$style" \
 		modem-signal 12 "$MODEMSIGNALCMP"
-	fi
 }
 
 # $1 = type (wifi, tun)
