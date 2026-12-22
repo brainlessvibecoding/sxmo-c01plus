@@ -1,9 +1,9 @@
 #!/bin/sh
 # The on-screen keyboard on this phone (docs/UI.md, "The on-screen keyboard"), in place of Sxmo's sxmo_keyboard.sh
 # (ahead of it in PATH), with its commands. One copy of wvkbd-c01 runs all the time, hidden (the superd service
-# c01-keyboard): it shows itself when a text field takes the focus and hides when the field loses it (--auto, as a
-# phone's keyboard does), and hides with its own key; this script shows and hides it with signals, at once, instead
-# of starting and ending a program. A call's dialer (SXMO_KEYBOARD_ARGS="-l dialer" from sxmo_dtmf.sh) is a copy of
+# c01-keyboard): it shows only when the user asks (the owner's choice, 2026-12-22; with --auto it showed itself when
+# a text field took the focus), and hides with its own key; this script shows and hides it with signals, at once,
+# instead of starting and ending a program. A call's dialer (SXMO_KEYBOARD_ARGS="-l dialer" from sxmo_dtmf.sh) is a copy of
 # its own, started and ended as Sxmo does; other SXMO_KEYBOARD_ARGS (a user's, such as the key clicks of Sxmo's
 # profile template) do not concern the service's copy. SXMO_NO_VIRTUAL_KEYBOARD set: nothing is shown, as in Sxmo's.
 #   sxmo_keyboard.sh [open]   show it (the swipe up from the bottom edge)

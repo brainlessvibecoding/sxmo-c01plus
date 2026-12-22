@@ -10,6 +10,18 @@ event=$1
 obj=$2
 [ "$event" = "PropertiesChanged" ] || exit 0
 
+# Our Sxmo's monitor passes the signal's line, which names the properties that changed (rootfs/sxmo-utils 0007).
+# UPower's poll every 30 s changes the energy, the voltage and the temperature, none of which the bar shows, and a
+# look at the state and the percentage was an upower -i, 20 ms of CPU time: those polls end here, unless the bar has
+# lost its battery.
+case "${3-}" in
+"" | *"'State'"* | *"'Percentage'"*) ;;
+*)
+	set -- "$XDG_RUNTIME_DIR/sxmo_status/${SXMO_STATUS_NAME:-default}"/40-battery-icon-*
+	[ -e "$1" ] && exit 0
+	;;
+esac
+
 # native-path, state and percentage, in upower's order; a line power device has neither of the last two
 set -- $(upower -i "$obj" | sed -n -e 's/^ *native-path: *//p' -e 's/^ *state: *//p' -e 's/^ *percentage: *//p')
 [ $# -eq 3 ] || exit 0
