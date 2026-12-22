@@ -99,7 +99,13 @@ getprogchoices() {
 
 	# For the Sys menu decorate at top with notifications if >1 notification
 	if [ "$WINNAME" = "Sys" ]; then
-		NNOTIFICATIONS="$(find "$SXMO_NOTIFDIR" -type f | wc -l)"
+		# the files sxmo_notifs.sh writes, by the shell
+		NNOTIFICATIONS=0
+		for notif in "$SXMO_NOTIFDIR"/* "$SXMO_NOTIFDIR"/.[!.]* "$SXMO_NOTIFDIR"/..?*; do
+			if [ -f "$notif" ] && [ ! -L "$notif" ]; then
+				NNOTIFICATIONS=$((NNOTIFICATIONS + 1))
+			fi
+		done
 		if [ "$NNOTIFICATIONS" -gt 0 ]; then
 			CHOICES="
 				$icon_bel Notifications ($NNOTIFICATIONS) ^ 0 ^ sxmo_notifs.sh menu
