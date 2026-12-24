@@ -71,7 +71,7 @@ _restart_bluetooth() {
 
 _full_reconnection() {
 	notify-send 'Make the device discoverable'
-	_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$1\" <&4" <<-'EOF'
+	_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$1" <<-'EOF'
 		lassign $argv controller mac
 
 		spawn bluetoothctl -a NoInputNoOutput
@@ -123,7 +123,7 @@ toggle_connection() {
 	MAC="$(printf "%s\n" "$DEVICE" | awk '{print $NF}')"
 
 	if printf "%s\n" "$PICK" | grep -q "$icon_a2x"; then
-		_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+		_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 			lassign $argv controller mac
 			set timeout 7
 			spawn bluetoothctl -a NoInputNoOutput
@@ -134,7 +134,7 @@ toggle_connection() {
 			wait
 		EOF
 	else
-		_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+		_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 			lassign $argv controller mac
 			set timeout 7
 			spawn bluetoothctl -a NoInputNoOutput
@@ -183,7 +183,7 @@ device_loop() {
 				;;
 			"Paired $icon_tof")
 				INDEX=2
-				_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+				_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 					lassign $argv controller mac
 					set timeout 5
 					spawn bluetoothctl -a NoInputNoOutput
@@ -196,7 +196,7 @@ device_loop() {
 				;;
 			"Trusted $icon_ton")
 				INDEX=3
-				_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+				_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 					lassign $argv controller mac
 					set timeout 5
 					spawn bluetoothctl -a NoInputNoOutput
@@ -209,7 +209,7 @@ device_loop() {
 				;;
 			"Trusted $icon_tof")
 				INDEX=3
-				_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+				_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 					lassign $argv controller mac
 					set timeout 5
 					spawn bluetoothctl -a NoInputNoOutput
@@ -222,7 +222,7 @@ device_loop() {
 				;;
 			"Connected $icon_ton")
 				INDEX=4
-				_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+				_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 					lassign $argv controller mac
 					set timeout 5
 					spawn bluetoothctl -a NoInputNoOutput
@@ -235,7 +235,7 @@ device_loop() {
 				;;
 			"Connected $icon_tof")
 				INDEX=4
-				_ignore_fail sxmo_terminal.sh sh -c "expect - \"$controller\" \"$MAC\" <&4" <<-'EOF'
+				_ignore_fail sxmo_terminal.sh sh -c 'expect - "$1" "$2" <&4' sh "$controller" "$MAC" <<-'EOF'
 					lassign $argv controller mac
 					set timeout 5
 					spawn bluetoothctl -a NoInputNoOutput
