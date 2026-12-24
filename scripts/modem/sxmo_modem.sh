@@ -32,7 +32,10 @@ cleanupnumber() {
 		return
 	fi
 
-	echo "$1"
+	# The sender of an SMS may be a name with any characters: it becomes part of
+	# paths and of the commands of notifications
+	printf %s "$1" | tr -c '[:alnum:]+*# _-' _
+	echo
 }
 
 checkforfinishedcalls() {
@@ -221,6 +224,7 @@ checkfornewtexts() {
 		TEXT="$(printf %s "$TEXTDATA" | jq -r .sms.content.text)"
 		NUM="$(printf %s "$TEXTDATA" | jq -r .sms.content.number)"
 		NUM="$(cleanupnumber "$NUM")"
+		[ -n "$NUM" ] || NUM=unknown
 
 		TIME="$(printf %s "$TEXTDATA" | jq -r .sms.properties.timestamp)"
 		TIME="$(date +%FT%H:%M:%S%z -d "$TIME")"
@@ -252,7 +256,11 @@ checkfornewtexts() {
 
 		mkdir -p "$SXMO_LOGDIR/$NUM"
 		stderr "Text from number: $NUM (TEXTID: $TEXTID)"
-		sxmo_hook_smslog.sh "recv" "$NUM" "$NUM" "$TIME" "$TEXT" >> "$SXMO_LOGDIR/$NUM/sms.txt"
+		if ! sxmo_hook_smslog.sh "recv" "$NUM" "$NUM" "$TIME" "$TEXT" >> "$SXMO_LOGDIR/$NUM/sms.txt" ||
+			! sync "$SXMO_LOGDIR/$NUM/sms.txt"; then
+			stderr "Failed to write text $TEXTID to the log, it stays in the modem"
+			continue
+		fi
 		printf %b "$TIME\trecv_txt\t$NUM\t${#TEXT} chars\n" >> "$SXMO_LOGDIR/modemlog.tsv"
 
 		tries=1
