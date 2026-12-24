@@ -31,7 +31,7 @@ _handle_new_notif_file(){
 	action="$(awk NR==2 "$file")"
 	msg="$(tail -n+3 "$file" | cut -c1-70)"
 
-	case "$(dunstify --action="default,Open" "$msg")" in
+	case "$(dunstify --action="default,Open" -- "$msg")" in
 		"2")
 			#
 			# _clear_notif_group "$group"

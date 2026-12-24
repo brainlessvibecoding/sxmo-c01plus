@@ -99,9 +99,11 @@ checkforfinishedcalls() {
 			stderr "Invoking missed call hook (async)"
 			sxmo_hook_missed_call.sh "$CONTACT" &
 
+			# The contact's name must not end the quotes in the command
+			ACTIONMSG="$(printf %s "$NOTIFMSG" | tr "'\"\\\\\`\$" " ")"
 			sxmo_notifs.sh new \
 				-g "incoming-call-$FINISHEDNUMBER" \
-				"TERMNAME='$NOTIFMSG' sxmo_terminal.sh sh -c \"echo '$NOTIFMSG at $(date)' && read\"" \
+				"TERMNAME='$ACTIONMSG' sxmo_terminal.sh sh -c \"echo '$ACTIONMSG at $(date)' && read\"" \
 				"Missed $icon_phn $CONTACT ($FINISHEDNUMBER)"
 		fi
 
