@@ -59,6 +59,16 @@ wldisplay() {
 	esac
 }
 
+# wlopm finds only the outputs that sway announces. An output that is off while
+# sway loses and gets back its session, a suspend's console switch for one, is
+# made anew without a mode and not announced: it could not be turned on again.
+swaydisplay() {
+	case "$1" in
+		on) swaymsg -- output "*" power on > /dev/null;;
+		*) wldisplay "$@";;
+	esac
+}
+
 wm_generic_dpms() {
 	sxmo_log "WARNING: $0: the dpms subcommand is deprecated, use display instead"
 
