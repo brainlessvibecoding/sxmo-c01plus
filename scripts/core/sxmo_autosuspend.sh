@@ -43,5 +43,6 @@ while true; do
 		continue
 	fi
 
-	sleep 10
+	# Time for whatever woke the device to take a wakelock
+	sleep "${SXMO_AWAKE_TIME:-10}"
 done
