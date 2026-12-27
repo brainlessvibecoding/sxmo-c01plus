@@ -1,5 +1,9 @@
 # Unofficial: Sxmo for the Nokia C01 Plus
 
+**No longer developed.** The phone's interface moves to a program of its own,
+[mapache](https://github.com/brainlessvibecoding/mapache). This branch stays for
+reading, with the fixes made until December 27, 2026.
+
 This is not the Sxmo project, and the Sxmo developers do not support it.
 Branch `c01-1.19` is `sxmo-utils` 1.19.0 with the fixes that the Nokia C01 Plus
 port needs in Sxmo itself, and in `c01plus/` that phone's hooks, settings and
@@ -11,6 +15,11 @@ The fixes on 1.19.0:
   it starts, as the network monitor does for the network; before, the bar had
   no battery after a session start until UPower's next change, minutes on a
   full battery on the charger.
+
+- Text from outside runs no commands: the sender's name of an SMS, the text of a
+  message, names of files, networks and Bluetooth devices.
+- The status bar, the menus and the screen states start fewer processes.
+- The rest is in the commit messages.
 
 They were written with an AI coding assistant. Sxmo accepts no contribution
 made with LLMs (<https://sxmo.org/contribute/>), so they are kept here and are
