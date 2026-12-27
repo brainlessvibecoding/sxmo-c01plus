@@ -23,9 +23,11 @@ cleanup() {
 	sxmo_dmenu.sh close
 	sxmo_keyboard.sh close
 	sxmo_jobs.sh stop daemon_manager
-	while [ -r "$XDG_RUNTIME_DIR/superd.sock" ]; do
+	# a superd that crashed leaves its socket behind
+	while [ -r "$XDG_RUNTIME_DIR/superd.sock" ] && pidof superd > /dev/null; do
 		sleep 0.5
 	done
+	rm -f "$XDG_RUNTIME_DIR/superd.sock"
 	sxmo_jobs.sh stop all
 }
 

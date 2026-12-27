@@ -198,7 +198,7 @@ execute() {
 		exit 0
 	fi
 
-	eval "$*"
+	"$@"
 }
 
 fetch_file() {
@@ -207,7 +207,7 @@ fetch_file() {
 		return
 	fi
 
-	eval "$*"
+	"$@"
 }
 
 build_command() {
@@ -238,31 +238,32 @@ build_command() {
 		exec="$(echo "$exec" | sed -e 's|%f|%u|' -e 's|%F|%U|')"
 	fi
 
-	file_paths="$(echo "$file_paths" | awk '{print "\"" $0 "\""}')"
+	# The command is run with eval: quote the names so that nothing in them ends the quotes
+	file_paths="$(printf '%s\n' "$file_paths" | sed -e "s|'|'\\\\''|g" -e "s|^|'|" -e "s|$|'|")"
+	exec="$(printf '%s\n' "$exec" | sed -e 's|"\(%[uU]\)"|\1|g' -e "s|'\(%[uU]\)'|\1|g")"
+
+	[ "true" = "$terminal" ] && exec="sxmo_terminal.sh $exec"
+	end=" &"
+	[ -n "$attached" ] && end=";"
 
 	command=
-	if echo "$exec" | grep -q '%u'; then # handle url file one by one
-		exec="$(echo "$exec" | sed 's|%u|"%s"|')"
-		if [ "true" = "$terminal" ]; then
-			command="$(echo "$file_paths" | xargs printf "sxmo_terminal.sh $exec & " | sed 's| $||')"
-		else
-			command="$(echo "$file_paths" | xargs printf "$exec & " | sed -e 's|^ ||' -e 's| $||')"
-		fi
-	elif echo "$exec" | grep -q '%U'; then # handle url file grouped
-		exec_before="$(echo "$exec" | awk -F' %U' '{print $1}')"
-		exec_after="$(echo "$exec" | awk -F'%U ' '{$1=""; print $0}')"
-		command="$exec_before $(echo "$file_paths" | xargs printf '"%s" ')${exec_after:+ $exec_after }&"
-		if [ "true" = "$terminal" ]; then
-			command="sxmo_terminal.sh $command"
-		fi
-	else
-		command="$exec $(echo "$file_paths" | xargs printf '"%s" ')&"
-		if [ "true" = "$terminal" ]; then
-			command="sxmo_terminal.sh $command"
-		fi
-	fi
+	case "$exec" in
+		*%u*) # handle url file one by one
+			while read -r file_path; do
+				command="$command${command:+ }${exec%%%u*}$file_path${exec#*%u}$end"
+			done <<-EOF
+				$file_paths
+			EOF
+			;;
+		*%U*) # handle url file grouped
+			command="${exec%%%U*}$(printf '%s' "$file_paths" | tr '\n' ' ')${exec#*%U}$end"
+			;;
+		*)
+			command="$exec $(printf '%s' "$file_paths" | tr '\n' ' ')$end"
+			;;
+	esac
 
-	echo "$command"
+	printf '%s\n' "$command"
 }
 
 run_desktop() {
@@ -281,10 +282,6 @@ run_desktop() {
 	[ -z "$terminal" ] && terminal="false"
 
 	command="$(build_command "$exec" "$@")"
-
-	if [ -n "$attached" ]; then
-		command="$(echo "$command" | sed 's| &|;|g')"
-	fi
 
 	if [ -n "$debug" ]; then
 		echo "Exec is \"$exec\"" >&2

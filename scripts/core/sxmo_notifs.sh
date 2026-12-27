@@ -31,7 +31,7 @@ _handle_new_notif_file(){
 	action="$(awk NR==2 "$file")"
 	msg="$(tail -n+3 "$file" | cut -c1-70)"
 
-	case "$(dunstify --action="default,Open" "$msg")" in
+	case "$(dunstify --action="default,Open" -- "$msg")" in
 		"2")
 			#
 			# _clear_notif_group "$group"
@@ -100,7 +100,7 @@ EOF
 	)"
 
 	picked="$(
-		printf "%b" "$choices" |
+		printf "%s" "$choices" |
 		cut -d^ -f1 |
 		sxmo_dmenu.sh -i -p "Notifs"
 	)"
@@ -118,8 +118,8 @@ EOF
 			;;
 		*)
 			file="$(
-				printf "%b" "$choices" |
-				grep -F "$picked" |
+				printf "%s" "$choices" |
+				grep -F -- "$picked" |
 				cut -d^ -f2
 			)"
 			group="$(awk NR==1 "$file")"
@@ -164,7 +164,7 @@ new() {
 	action="$1"
 	msg="$2"
 
-	printf "%s\n%s\n%b\n" "$group" "$action" "$msg" > "$SXMO_NOTIFDIR/$timestamp-$id"
+	printf "%s\n%s\n%s\n" "$group" "$action" "$msg" > "$SXMO_NOTIFDIR/$timestamp-$id"
 
 	sxmo_hook_statusbar.sh notifications
 }

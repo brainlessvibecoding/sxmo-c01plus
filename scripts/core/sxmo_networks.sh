@@ -30,8 +30,9 @@ notify_success() {
 	if "$@"; then
 		sxmo_debug "$MSG succeed"
 	else
+		# not the command: it can have a passphrase
+		stderr "$MSG failure, exit code $?"
 		sxmo_notify_user.sh "$MSG failure"
-		stderr "$*"
 	fi
 }
 

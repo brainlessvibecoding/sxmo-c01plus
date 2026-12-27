@@ -820,13 +820,14 @@ case "$WMCLASS" in
 			$(command -v megapixels >/dev/null && echo "$icon_cam Camera ^ 0 ^ GDK_SCALE=2 megapixels")
 			$(
 				# the led sxmo_flashtoggle.sh switches
-				brightness=0
+				brightness=
 				for led in /sys/class/leds/white:flash /sys/class/leds/white:torch; do
 					if [ -r "$led/brightness" ]; then
 						read -r brightness < "$led/brightness"
 						break
 					fi
 				done
+				[ -n "$brightness" ] || exit
 				printf "%s Flashlight " "$icon_fll"
 				[ "$brightness" -gt 0 ] &&
 					printf %b "$icon_ton" ||  printf %b "$icon_tof";

@@ -108,6 +108,8 @@ start() {
 		shift 2
 		exec "$@"
 	' sh "$ROOT/$id" "$groupfile" "$@" &
+	# at once, so that a stop that follows finds it
+	echo $! > "$ROOT/$id"
 }
 
 running() {
